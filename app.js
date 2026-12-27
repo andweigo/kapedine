@@ -40,7 +40,7 @@ function drawSheet() {
   });
   const a = clamp(0, 1, 1 - p / .1) * clamp(0, 1, hero.cut * 3 - 2); if (a) { c.globalCompositeOperation = 'source-over'; c.globalAlpha = a; c.fillStyle = '#15110f'; c.font = '500 29px Jost'; c.textAlign = 'center'; SUB.forEach(([t, x]) => c.fillText(t, x, 688)); c.globalAlpha = 1; }
 }
-function sizeHero() { HW = innerWidth; HH = $('.hero .pin').clientHeight; const d = DPR(); sheet.width = HW * d; sheet.height = HH * d; drawSheet(); }
+function sizeHero() { HW = innerWidth; HH = $('.hero .pin').clientHeight; const d = DPR(); sheet.width = HW * d; sheet.height = HH * d; drawSheet(); sheet.style.background = 'none'; }
 $('#openNow').textContent = isOpen ? `Open now, until ${ampm(CLOSES)}` : 'Closed now. Coffee starts at 8 AM';
 if (today <= '2026-12-31') $('#holiday').textContent = ' On December 31 we close at 5 PM. January 1 is as usual.';
 
@@ -348,9 +348,10 @@ addEventListener('resize', () => {
   const turned = innerWidth !== rw && coarse && place; rw = innerWidth; layout();
   if (turned) { const y = place[0].offsetTop + place[1] * Math.max(1, place[0].offsetHeight - innerHeight); lenis ? lenis.scrollTo(y, { immediate: true, force: true }) : scrollTo(0, y); }
 });
-Promise.all([document.fonts.load('500 20px Jost'), document.fonts.load('40px "KDN Stencil"'), document.fonts.load('40px Anton'), document.fonts.load('40px "Mr Dafoe"'), document.fonts.ready, room.decode().catch(() => {})]).then(() => {
-  rw = innerWidth; sizeHero(); navState(); if (!calm) { gsap.to(hero, { cut: 1, duration: 1.5, ease: 'none', delay: .15, onUpdate: drawSheet }); gsap.from('#hello>*', { y: 30, opacity: 0, duration: .8, stagger: .08, delay: 1, ease: 'expo.out' }); }
-  (async () => { for (const f of later) { f(); await new Promise(r => setTimeout(r)); } ScrollTrigger.refresh(); navState(); if (location.hash) $(location.hash)?.scrollIntoView(); })();
+const others = Promise.all(['40px "KDN Stencil"', '40px Anton', '40px "Mr Dafoe"'].map(f => document.fonts.load(f))).catch(() => {});   // the opening needs only Jost and the photo
+Promise.all([document.fonts.load('500 20px Jost'), room.decode()].map(p => p.catch(() => {}))).then(() => {
+  rw = innerWidth; sizeHero(); navState(); if (!calm) { gsap.to(hero, { cut: 1, duration: 1.5, ease: 'none', delay: .15, onUpdate: drawSheet }); }
+  (async () => { await others; for (const f of later) { f(); await new Promise(r => setTimeout(r)); } ScrollTrigger.refresh(); navState(); if (location.hash) $(location.hash)?.scrollIntoView(); })();
 });
 if (gl) glInit();
 { let once = 0; shown($('#drinks'), v => { if (v && !once++) loadCups(); }, '150% 0px'); }
