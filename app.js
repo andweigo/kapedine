@@ -11,11 +11,19 @@ const shown = (el, cb, m = '0px') => new IntersectionObserver(e => cb(e[0].isInt
 
 let lenis = null, vel = 0;
 if (!calm) {
-  lenis = new Lenis({ autoRaf: false, anchors: true, lerp: .1 });
+  lenis = new Lenis({ autoRaf: false, lerp: .1 });
   lenis.on('scroll', e => { vel = e.velocity; ScrollTrigger.update(); });
   gsap.ticker.add(t => lenis.raf(t * 1000)); gsap.ticker.lagSmoothing(0);
 }
-const goTo = y => lenis ? lenis.scrollTo(y, { duration: 1 }) : scrollTo(0, y);
+const soft = t => .5 - Math.cos(Math.PI * t) / 2, goTo = (y, duration = 1) => lenis ? lenis.scrollTo(y, { duration, easing: soft }) : scrollTo(0, y);
+/* links: a short hop glides there, a long one goes behind a curtain instead of racing through every scene */
+document.addEventListener('click', e => {
+  const a = e.target.closest('a[href^="#"]'); if (!a || calm || e.ctrlKey || e.metaKey) return; const to = $(a.hash); if (!to) return; e.preventDefault();
+  const at = () => a.hash === '#top' ? 0 : to.getBoundingClientRect().top + scrollY, arrive = () => { to.tabIndex = -1; to.focus({ preventScroll: true }); history.replaceState(null, '', a.hash); };
+  if (Math.abs(at() - scrollY) < innerHeight * 1.5) { goTo(at()); return arrive(); }
+  gsap.timeline().set('#veil', { visibility: 'visible' }).fromTo('#veil', { yPercent: 100 }, { yPercent: 0, duration: .5, ease: 'power3.inOut' })
+    .call(() => { lenis.scrollTo(at(), { immediate: true, force: true }); arrive(); }).to('#veil', { yPercent: -100, duration: .6, ease: 'power3.inOut' }, '+=.14').set('#veil', { visibility: 'hidden' });
+});
 let mx = 0, my = 0, smx = 0, smy = 0;
 addEventListener('pointermove', e => { if (e.pointerType !== 'touch') { mx = e.clientX / innerWidth * 2 - 1; my = e.clientY / innerHeight * 2 - 1; } }, { passive: true });
 const SLOW = (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 3, DPR = () => Math.min(devicePixelRatio || 1, SLOW ? 1.5 : 2);
@@ -24,15 +32,15 @@ const now = (([h, m]) => h + m / 60)(new Intl.DateTimeFormat('en-GB', { hour: '2
 const SPECIAL = { '2026-12-31': [8, 17] }, [OPENS, CLOSES] = SPECIAL[today] || [8, 22], isOpen = now >= OPENS && now < CLOSES, ampm = h => `${(h + 11) % 12 + 1} ${h < 12 ? 'AM' : 'PM'}`;   // from the shop's post of 24 December 2026
 
 /* ---------- hero: the logo is a stencil you look, then walk, through ---------- */
-const sheet = $('#sheet'), sx = sheet.getContext('2d'), room = $('#room'), hero = { p: 0, cut: calm ? 1 : 0 };
+const sheet = $('#sheet'), sx = sheet.getContext('2d'), room = $('#room'), hero = { p: 0, cut: calm ? 1 : 0, lean: 0 }, OPEN = .66;   // OPEN: how far through the hero the logo has opened fully
 const LW = 804.7, LX = 125.3, FOCUS = [448.2, 520], SUB = [['K', 152], ['A', 239], ['P', 326], ['E', 412], ['D', 573], ['I', 656], ['N', 814], ['E', 901]];
 let HW, HH;
 function drawSheet() {
   const c = sx, d = DPR(), p = hero.p, m = small(); c.setTransform(d, 0, 0, d, 0, 0); c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, HW, HH);
-  if (p >= .62) return;
+  if (p >= OPEN) return;
   c.fillStyle = '#f4f2ee'; c.fillRect(0, 0, HW, HH);
-  const u = Math.min(HW * (m ? .9 : .92), HH * (HH < 500 ? 1.36 : 1.62)) / LW, z = Math.exp(Math.log(m ? 26 : 24) * ease('power2.in')(clamp(0, 1, p / .6)));
-  const x0 = (HW - LW * u) / 2 + (FOCUS[0] - LX) * u, y0 = HH * (m ? .4 : .415), k = clamp(0, 1, p / .3), fx = lerp(x0, HW / 2, k), fy = lerp(y0, HH / 2, k);
+  const u = Math.min(HW * (m ? .9 : .92), HH * (HH < 500 ? 1.36 : 1.62)) / LW, t = p / OPEN, far = 1.12 * Math.max(HW / (58.8 * u), HH / (248.5 * u)), z = Math.exp(Math.log(far) * ease('sine.in')(t)) * (1 + hero.lean);   // grows at an even rate until the I fills the screen, whatever its shape
+  const x0 = (HW - LW * u) / 2 + (FOCUS[0] - LX) * u, y0 = HH * (m ? .4 : .415), k = ease('sine.inOut')(clamp(0, 1, t * 1.5)), fx = lerp(x0, HW / 2, k), fy = lerp(y0, HH / 2, k);
   c.translate(fx, fy); c.scale(u * z, u * z); c.translate(-FOCUS[0], -FOCUS[1]); c.globalCompositeOperation = 'destination-out'; c.fillStyle = '#000';
   PARTS.forEach((path, i) => { // on arrival each piece is cut out in turn, alternately from the top and the bottom
     const q = ease('power3.inOut')(clamp(0, 1, hero.cut * 1.9 - i * .125)); if (!q) return;
@@ -58,8 +66,8 @@ const DR = [
 ];
 const full_ = d => d.n.join(' ').replace(/(^|\s)\S/g, c => c.toUpperCase()), split = w => [...w].map(c => c === ' ' ? '&nbsp;' : `<i>${c}</i>`).join('');
 $('#names').innerHTML = DR.map((d, i) => `<${i ? 'h3' : 'h2'} aria-label="${full_(d)}"><span class="a" aria-hidden="true">${split(d.n[0])}</span><span class="b" style="color:${d.sc}" aria-hidden="true">${d.n[1]}</span></${i ? 'h3' : 'h2'}>`).join('');
-$('#infos').innerHTML = DR.map(d => { const last = d.s && d.s[d.s.length - 1]; return `<div class="info"><p>${d.p}</p><dl class="sizes${d.s ? '' : ' ask'}">${(d.s || [['Price', 'Ask at the counter']]).map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl><button type="button" class="btn" data-add="${full_(d)}${last ? ', ' + last[0].toLowerCase() : ''}" data-price="${last ? last[1] : ''}">Add to my list</button></div>`; }).join('') + DR.map(d => `<div class="snap"><img loading="lazy" src="${IMG[d.photo]}" alt="${full_(d)}, photographed at the shop"></div>`).join('');
-$('#picker').innerHTML = DR.map(d => `<button>${full_(d)}</button>`).join('');
+$('#infos').innerHTML = DR.map(d => { const last = d.s && d.s[d.s.length - 1]; return `<div class="info"><p>${d.p}${d === DR[0] ? ' <span class="tip"><span class="m">Scroll</span><span class="t">Swipe up</span> for the next drink.</span>' : ''}</p><dl class="sizes${d.s ? '' : ' ask'}">${(d.s || [['Price', 'Ask at the counter']]).map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl><button type="button" class="btn" data-add="${full_(d)}${last ? ', ' + last[0].toLowerCase() : ''}" data-price="${last ? last[1] : ''}">Add to my list</button></div>`; }).join('') + DR.map(d => `<div class="snap"><img loading="lazy" src="${IMG[d.photo]}" alt="${full_(d)}, photographed at the shop"></div>`).join('');
+$('#picker').innerHTML = DR.map(d => `<button>${full_(d)}</button>`).join('') + '<p class="tip">Scroll, or pick one</p>';
 const nms = $('#names').children, inf = $$('.info'), snp = $$('.snap'), dots = $$('#picker button');
 const FR = {}, bgc = $('#bg'), cupc = $('#cup'), bx = bgc.getContext('2d'), box = $('#cupbox'), shadow = $('#shadow'); let W, H, CX;
 const S = { k: '', turn: 0, spin: 0, y: 0, rot: 0, bgFrom: DR[0].bg, bgTo: DR[0].bg, wipe: 1, tilt: 0, tv: 0 };
@@ -220,7 +228,7 @@ const DISH = [   // a tall picture, then a stacked pair, and so on: [photo, name
   [['mango', 'Mango shake', 'By the neon', .74]], [['turon2', 'Banana ube turon', 'Merienda', 1.36], ['cheesecups', 'Dark chocolate cheesecake', 'Dessert', 1.36]],
   [['wings', 'Wings and rice', 159, 1.42]], [['creampasta', 'Creamy pasta, crispy chicken', 'Pasta', 1.42], ['cheesebrownie', 'Cheesecake brownies', 'Dessert', 1.42]],
   [['bowl', 'Chicken teriyaki bowl', 189, 1.12]]];
-$('#rail').innerHTML = `<h2>On the <em>table</em></h2>` + DISH.map(c => `<div class="col${c.length > 1 ? ' two' : ''}">${c.map(([k, n, t, r]) => `<figure class="dish" style="--r:${r}"><div><img loading="lazy" src="${IMG[k]}" alt="${n}"></div><figcaption><b>${n}</b><span${typeof t === 'number' ? ' class="d"' : ''}>${t}</span></figcaption></figure>`).join('')}</div>`).join('');
+$('#rail').innerHTML = `<div class="intro"><h2>On the <em>table</em></h2><p class="tip"><span class="m">Keep scrolling</span><span class="t">Keep swiping up</span> and the plates slide past</p></div>` + DISH.map(c => `<div class="col${c.length > 1 ? ' two' : ''}">${c.map(([k, n, t, r]) => `<figure class="dish" style="--r:${r}"><div><img loading="lazy" src="${IMG[k]}" alt="${n}"></div><figcaption><b>${n}</b><span${typeof t === 'number' ? ' class="d"' : ''}>${t}</span></figcaption></figure>`).join('')}</div>`).join('');
 
 /* ---------- a day, 8 to 10 ---------- */
 const DAY = [[8, '8:00', 'AM', 'Doors open', 'Get the window bar while it’s free, and start with a latte.', 'trio'], [12, '12:00', 'PM', 'Lunch', 'Chicken teriyaki over rice for 189. Or the sizzling sisig, now that it’s back.', 'bowl'], [15, '3:00', 'PM', 'Merienda', 'Banana ube turon, and a latte to go with it.', 'turon2'], [18.5, '6:30', 'PM', 'Lights on', 'The red sign and the string lights come on outside. Stay a while.', 'dusk'], [22, '10:00', 'PM', 'Good night', 'The sign on the door flips. See you at eight.', 'closed']], SKY = [['#f3dfbd', '#15110f', '#a8451a'], ['#ffe227', '#15110f', '#a32f12'], ['#e58a45', '#15110f', '#4b1d1c'], ['#3a1b33', '#fbf6ec', '#ffe227'], ['#15110f', '#fbf6ec', '#ffe227']];
@@ -293,10 +301,14 @@ shown(lc, v => { lvis = v; if (v && calm) lights(0); });
    the opening is ready at once; everything further down is set up in small slices so the page never freezes on a phone */
 const later = [() => { size(); show(0, true); }, () => { drawRuler(); rope(); if (!calm) camera(); }];
 if (!calm) {
-  gsap.timeline({ scrollTrigger: scrub('#hero', 'top top', 'bottom bottom', { onUpdate: s => { hero.p = s.progress; drawSheet(); } }), defaults: { ease: 'none' } })
-    .fromTo('#hello', { autoAlpha: 1, y: 0 }, { autoAlpha: 0, y: -40, duration: .1 }, 0).fromTo('#room', { scale: 1.45 }, { scale: 1, duration: .75, ease: 'power1.out' }, 0)
-    .to('#shade', { opacity: 1, duration: .15 }, .55).fromTo('#comein', { autoAlpha: 0 }, { autoAlpha: 1, duration: .02 }, .6).fromTo('#comein h2', { clipPath: 'inset(0 0 100% 0)', yPercent: 40 }, { clipPath: 'inset(0 0 -10% 0)', yPercent: 0, duration: .16, ease: 'power3.out' }, .6).fromTo('#comein p', { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: .12 }, .68)
+  gsap.timeline({ scrollTrigger: scrub('#hero', 'top top', 'bottom bottom', { scrub: .7 }), defaults: { ease: 'none' }, onUpdate() { const was = hero.p > .5; hero.p = this.progress(); drawSheet(); if (was !== hero.p > .5) navState(); } })
+    .fromTo('#hello', { autoAlpha: 1, y: 0 }, { autoAlpha: 0, y: -30, duration: .14 }, .02).fromTo('#room', { scale: 1.4 }, { scale: 1, duration: .84, ease: 'sine.inOut' }, 0)
+    .to('#shade', { opacity: 1, duration: .2, ease: 'sine.inOut' }, .56).fromTo('#comein', { autoAlpha: 0 }, { autoAlpha: 1, duration: .02 }, .64).fromTo('#comein h2', { clipPath: 'inset(0 0 100% 0)', yPercent: 40 }, { clipPath: 'inset(0 0 -10% 0)', yPercent: 0, duration: .2, ease: 'power2.out' }, .64).fromTo('#comein p', { opacity: 0, y: 26 }, { opacity: 1, y: 0, duration: .14, ease: 'power2.out' }, .74)
     .to({}, { duration: .1 }, .9);
+  $('#enter').addEventListener('click', () => goTo(($('#hero').offsetHeight - innerHeight) * .94, 3));
+  // before the first scroll the logo leans towards you twice, to show that it opens
+  hero.nudge = gsap.timeline({ delay: 2.4, repeat: 1, repeatDelay: 3.5, onUpdate: drawSheet }).to(hero, { lean: .055, duration: .9, ease: 'sine.inOut' }).to(hero, { lean: 0, duration: 1.1, ease: 'sine.inOut' });
+  addEventListener('scroll', () => { hero.nudge.kill(); gsap.to(hero, { lean: 0, duration: .4 }); }, { once: true, passive: true });
   later.push(() => {
   gsap.to('#say .w', { color: '#15110f', stagger: .1, ease: 'none', scrollTrigger: scrub('.say', 'top 62%', 'bottom 72%') });
   $$('#say img').forEach(i => gsap.fromTo(i, { clipPath: 'inset(0 50% 0 50%)', scale: 1.15 }, { clipPath: 'inset(0 0% 0 0%)', scale: 1, ease: 'power2.out', scrollTrigger: scrub(i, 'top 88%', 'top 55%') }));
