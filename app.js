@@ -40,10 +40,7 @@ function drawSheet() {
   });
   const a = clamp(0, 1, 1 - p / .1) * clamp(0, 1, hero.cut * 3 - 2); if (a) { c.globalCompositeOperation = 'source-over'; c.globalAlpha = a; c.fillStyle = '#15110f'; c.font = '500 29px Jost'; c.textAlign = 'center'; SUB.forEach(([t, x]) => c.fillText(t, x, 688)); c.globalAlpha = 1; }
 }
-const MARKS = [['Solid wood tables', 690, 600], ['Window bar', 1064, 522]];
-$('#marks').innerHTML = MARKS.map(m => `<span>${m[0]}</span>`).join('');
-function placeMarks() { const s = Math.max(HW / 1207, HH / 904), ox = (HW - 1207 * s) * .52, oy = (HH - 904 * s) * .6; $$('#marks span').forEach((e, i) => { const x = MARKS[i][1] * s + ox, y = MARKS[i][2] * s + oy; e.style.left = x + 'px'; e.style.top = y + 'px'; e.hidden = small() || x < 10 || x > HW - e.offsetWidth - 10 || y > HH * (small() ? .62 : .7); }); }
-function sizeHero() { HW = innerWidth; HH = $('.hero .pin').clientHeight; const d = DPR(); sheet.width = HW * d; sheet.height = HH * d; drawSheet(); placeMarks(); }
+function sizeHero() { HW = innerWidth; HH = $('.hero .pin').clientHeight; const d = DPR(); sheet.width = HW * d; sheet.height = HH * d; drawSheet(); }
 $('#openNow').textContent = isOpen ? `Open now, until ${ampm(CLOSES)}` : 'Closed now. Coffee starts at 8 AM';
 if (today <= '2026-12-31') $('#holiday').textContent = ' On December 31 we close at 5 PM. January 1 is as usual.';
 
@@ -278,8 +275,10 @@ const lc = $('#lights'), lx = lc.getContext('2d'); let LWd, LHt, ropes = [], lit
 function rope() { LWd = lc.clientWidth; LHt = lc.clientHeight; lc.width = LWd * DPR(); lc.height = LHt * DPR(); const m = small() || innerHeight < 500, n = small() ? 9 : 21; ropes = [[-.03, 30, 1.03, 70], [-.03, 120, 1.03, 10]].map(([a, y0, b, y1], r) => { const p = []; for (let i = 0; i <= n; i++) { const u = i / n; const x = lerp(a * LWd, b * LWd, u), y = lerp(y0, y1, u) + (m ? 50 : 80) * 4 * u * (1 - u); p.push({ x, y, ox: x, oy: y, pin: !i || i === n, k: r * n + i }); } return { p, L: Math.hypot(p[1].x - p[0].x, p[1].y - p[0].y) * 1.01 }; }); }
 $('#foot').addEventListener('pointermove', e => { const b = lc.getBoundingClientRect(), x = e.clientX - b.left; pvx = x - px; px = x; py = e.clientY - b.top; }, { passive: true });
 const glow = document.createElement('canvas'); glow.width = glow.height = 128; { const g = glow.getContext('2d'), r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(255,205,110,.75)'); r.addColorStop(.3, 'rgba(255,170,60,.24)'); r.addColorStop(1, 'rgba(255,150,40,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); }
+let beat = 0;
 function lights(t) {
-  if (!lvis) return; const c = lx, d = DPR(); c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, LWd, LHt);
+  if (!lvis || (!calm && beat++ % 2)) return;   // every other frame is plenty for a slow sway, and halves the work
+  const c = lx, d = DPR(); c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, LWd, LHt);
   for (const { p, L } of ropes) {
     if (!calm) { for (const q of p) if (!q.pin) { let vx = (q.x - q.ox) * .985, vy = (q.y - q.oy) * .985; const dx = q.x - px, dy = q.y - py, d2 = dx * dx + dy * dy; if (d2 < 8000) { const f = 1 - d2 / 8000; vx += clamp(-3, 3, pvx * .09) * f; vy += (dy > 0 ? 1 : -1) * .35 * f; } vx += Math.sin(t * .8 + q.k) * .008; q.ox = q.x; q.oy = q.y; q.x += vx; q.y += vy + .16; }
       for (let k = 0; k < 10; k++) for (let i = 0; i < p.length - 1; i++) { const a = p[i], b = p[i + 1], dx = b.x - a.x, dy = b.y - a.y, h = Math.hypot(dx, dy) || 1, f = (h - L) / h / 2; if (!a.pin) { a.x += dx * f * (b.pin ? 2 : 1); a.y += dy * f * (b.pin ? 2 : 1); } if (!b.pin) { b.x -= dx * f * (a.pin ? 2 : 1); b.y -= dy * f * (a.pin ? 2 : 1); } } }
@@ -297,8 +296,7 @@ if (!calm) {
   gsap.timeline({ scrollTrigger: scrub('#hero', 'top top', 'bottom bottom', { onUpdate: s => { hero.p = s.progress; drawSheet(); } }), defaults: { ease: 'none' } })
     .fromTo('#hello', { autoAlpha: 1, y: 0 }, { autoAlpha: 0, y: -40, duration: .1 }, 0).fromTo('#room', { scale: 1.45 }, { scale: 1, duration: .75, ease: 'power1.out' }, 0)
     .to('#shade', { opacity: 1, duration: .15 }, .55).fromTo('#comein', { autoAlpha: 0 }, { autoAlpha: 1, duration: .02 }, .6).fromTo('#comein h2', { clipPath: 'inset(0 0 100% 0)', yPercent: 40 }, { clipPath: 'inset(0 0 -10% 0)', yPercent: 0, duration: .16, ease: 'power3.out' }, .6).fromTo('#comein p', { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: .12 }, .68)
-    .to('#marks span', { visibility: 'visible', duration: .001, stagger: .045 }, .66).to('#marks span', { '--g': 1, duration: .08, stagger: .045 }, .66).to({}, { duration: .1 }, .9);
-  gsap.set('#marks span', { '--g': 0 });
+    .to({}, { duration: .1 }, .9);
   later.push(() => {
   gsap.to('#say .w', { color: '#15110f', stagger: .1, ease: 'none', scrollTrigger: scrub('.say', 'top 62%', 'bottom 72%') });
   $$('#say img').forEach(i => gsap.fromTo(i, { clipPath: 'inset(0 50% 0 50%)', scale: 1.15 }, { clipPath: 'inset(0 0% 0 0%)', scale: 1, ease: 'power2.out', scrollTrigger: scrub(i, 'top 88%', 'top 55%') }));
