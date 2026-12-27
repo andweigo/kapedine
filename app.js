@@ -149,42 +149,47 @@ function loopCup(t) {
 
 /* ---------- menu board ---------- */
 const same = (p, s) => s.split(', ').map(n => [n, p]);
-const MENU = {
+const MENU = {   // from the shop's menu board, sent December 2026. A price of null shows as "Ask". A third value is the line under the name
   Coffee: { pics: ['latte', 'iced', 'lattes2'], g: [
-    { h: 'Espresso', sized: 1, items: [['Americano', [110, 110, 120]], ['Cappuccino', [115, 115, 120]], ...same([115, 115, 145], 'Spanish Latte, Caramel Macchiato, White Chocolate Mocha, Dark Chocolate Mocha, Brown Sugar Latte, Caramel Pumpkin Spice, Almond Latte, Butterscotch Latte, Salted Caramel'), ['Dirty Matcha', [145, 145, 160]]] },
-    { h: 'Specials', items: [['Sea Salt Latte', null], ...same(179, 'Caramel Baileys, Irish Cream Baileys, Salted Caramel Baileys')] },
-    { h: 'Add-ons', items: [...same(25, 'Flavored syrup, Fruit syrup, Flavored sauce'), ['Espresso shot', 40], ['Coffee jelly', 15], ['Chocolate chips', 15], ['Milk', 20], ['Oat or almond milk', 50]] }] },
+    { h: 'Espresso', sizes: ['hot 12oz', 'iced 12oz', 'iced 16oz'], items: [['Americano', [110, 110, 120]], ['Cappuccino', [120, 120, 130]], ...same([115, 115, 145], 'Caramel Macchiato, White Mocha, Dark Mocha, Biscoff Latte, Almond Latte, Brown Butter Latte, Spanish Latte, Salted Caramel'), ['Dirty Matcha', [145, 145, 160]]] },
+    { h: 'Add-ons', items: [...same(25, 'Flavored syrup, Fruit syrup, Flavored sauce'), ['Espresso shot', 35], ['Coffee jelly', 15], ['Chocolate chips', 15], ['Milk', 20], ['Swap to oat or almond milk', 50]] },
+    { h: 'Not on the board', items: [['Sea Salt Latte', null]] }] },
   'Not coffee': { pics: ['strawberry', 'mango2'], g: [
-    { h: 'Matcha & chocolate', sized: 1, items: [['Chocolate', [99, 99, 120]], ['Matcha', [140, 140, 150]]] },
-    { h: 'Milk & shakes', items: [['Mango Shake', null], ['Strawberry Milk', 140], ['Strawberry Yogurt Milk', 155], ['Raspberry Yogurt Milk', 155]] },
-    { h: 'Fruity soda', suf: 'soda', items: same(115, 'Raspberry, Strawberry, Mixed Berries, Passion Fruit, Green Apple, Kiwi, Peach, Lychee') }] },
+    { h: 'Hot or iced', sizes: ['hot 12oz', 'iced 16oz'], items: [['Chocolate', [110, 120]], ['Cloud Matcha', [150, 160]]] },
+    { h: 'Iced milk', hint: '16oz, milk tea 22oz', items: [['Strawberry Milk', 140], ['Strawberry Yogurt Milk', 155], ['Raspberry Yogurt Milk', 155], ['Thai Milktea', 120]] },
+    { h: 'Hot tea', hint: '12oz', suf: 'tea', items: same(90, 'Earl Grey, Pure Camomile, Lemon & Ginger') },
+    { h: 'Not on the board', items: [['Mango Shake', null]] }] },
   Frappes: { pics: ['ube', 'strings', 'biscoff'], g: [
-    { h: 'With coffee', hint: '16oz', suf: 'frappe', items: [['Java Chip', 179], ['Peppermint Mocha', 169], ['Triple Chocolate Mocha', 169]] },
-    { h: 'Without coffee', hint: '16oz', suf: 'frappe', items: [['Ube Taro', null], ...same(169, 'Caramel, White Chocolate, Creamy Vanilla, Salted Caramel, Cookies & Cream, Matcha'), ...same(179, 'Dark Chocolate, Matcha Oreo, Strawberry, Raspberry, Mixed Berries')] }] },
-  Lemonade: { pics: ['lemon'], g: [
+    { h: 'With coffee', suf: 'frappe', items: [['Java Chip', 179], ['Peppermint Mocha', 169], ['Triple Chocolate Mocha', 169]] },
+    { h: 'Without coffee', suf: 'frappe', items: [...same(169, 'White Chocolate, Creamy Vanilla, Salted Caramel, Cookies & Cream, Matcha'), ...same(179, 'Dark Chocolate, Matcha Oreo, Strawberry, Raspberry, Mixed Berries')] },
+    { h: 'Not on the board', suf: 'frappe', items: [['Ube Taro', null]] }] },
+  'Lemonade & soda': { pics: ['lemon'], g: [
     { h: 'Lemonade', hint: '22oz', suf: 'lemonade', items: [['Classic', 85], ...same(105, 'Yakult, Peppermint, Raspberry, Strawberry, Mixed Berries, Lychee, Passion Fruit, Green Apple, Kiwi'), ['Strawberry Lychee', 110], ['Raspberry Lychee', 110]] },
-    { h: 'Spiked, with gin', hint: '12oz, adults only', suf: 'spiked lemonade', items: same(110, 'Strawberry, Raspberry') }] },
+    { h: 'Fruity soda', hint: '22oz', suf: 'soda', items: same(115, 'Raspberry, Strawberry, Mixed Berries, Passion Fruit, Green Apple, Kiwi, Peach, Lychee') }] },
   'Rice & wings': { pics: ['bowl', 'sisig', 'wings'], g: [
-    { h: 'Rice bowls', suf: 'rice bowl', items: [...same(159, 'Bangus belly, Corned beef, Chicken or beef shanghai, Chicken tocino, Spam, Fish fillet'), ...same(189, 'Beef tapa, Hungarian sausage, Chicken teriyaki')] },
-    { h: 'New & back', items: [['Fried chicken, rice or fries', null], ['Sizzling pork sisig', null]] },
-    { h: 'Wings', hint: 'Four pieces, with rice or fries', suf: 'wings', items: same(159, 'Teriyaki, Spicy teriyaki, Garlic parmesan, Spicy garlic parmesan, Sweet chili, Salted egg, Soy garlic, Spicy buffalo, Smoked BBQ') }] },
+    { h: 'Rice bowls', suf: 'rice bowl', items: [...same(159, 'Bangus belly, Corned beef, Chicken tocino, Spam, Fish fillet, Pork skinless longganisa'), ...same(189, 'Beef tapa, Hungarian sausage, Chicken teriyaki, Sizzling pork sisig'), ['Cheesy sausage overload', 219]] },
+    { h: 'Wings', hint: 'Four pieces, with rice or fries', suf: 'wings', items: same(169, 'Teriyaki, Spicy teriyaki, Garlic parmesan, Spicy garlic parmesan, Sweet chili, Salted egg, Soy garlic, Spicy buffalo, Smoked BBQ, Spicy BBQ') },
+    { h: 'Chicken tenders', suf: 'chicken tenders', items: same(179, 'Smoked BBQ, Teriyaki') },
+    { h: 'Student meals', suf: 'student meal', items: [['Two wings with rice', 99], ['Longganisa rice bowl', 99]] },
+    { h: 'Not on the board', items: [['Fried chicken, rice or fries', null]] }] },
   Breakfast: { pics: ['waffle', 'cappu'], g: [
-    { h: 'Big breakfast', hint: 'With waffle, hash brown and scrambled egg', suf: 'big breakfast', items: same(235, 'Spam, Hungarian sausage, Bacon, Fish fillet') },
-    { h: 'Waffles', suf: 'waffle', items: [['Plain', 90], ...same(115, 'Cheese, Chocolate, Caramel, Strawberry, Peanut Butter'), ...same(125, 'Ham & Cheese, S’mores, Nutty Nutella'), ['Strawberry Banana', 129]] }] },
-  'Pasta & snacks': { pics: ['pesto', 'club'], g: [
-    { h: 'Pasta', items: [['Creamy Tuna Pesto', 195], ['Creamy Carbonara', 195], ['Truffle', 230]] },
-    { h: 'Sandwiches', items: [['Classic Burger', 49], ['Cheesy Burger', 69], ['Beef Burger Overload', 155], ['Clubhouse Sandwich', 165], ['Premium Beef Burger', 199]] },
-    { h: 'Starters', items: [['Solo Fries', 35], ['Sour Cream Wedges', 120], ['Mojos', 120], ['Fish & Fries', 160], ['Barkada Fries', 165], ['Nachos', 165], ['Cheesy Bacon Fries', 170]] }] },
+    { h: 'Big breakfast', hint: 'Each comes with waffle, hash brown, scrambled egg and maple syrup', suf: 'big breakfast', items: same(255, 'K: Spam, A: Hungarian sausage, P: Bacon, E: Fish fillet') },
+    { h: 'Waffles', hint: 'Four pieces, topped with whipped cream', suf: 'waffle', items: [['Plain', 90], ...same(115, 'Cheese, Chocolate, Caramel, Strawberry'), ...same(125, 'Ham & Cheese, S’mores, Nutty Nutella'), ...same(129, 'Strawberry Banana, Chocolate Banana')] }] },
+  'Pasta & snacks': { pics: ['pesto', 'creampasta', 'club'], g: [
+    { h: 'Pasta', hint: 'White sauce and mushroom, topped with parmesan', items: [['Creamy Tuna Pesto', 210, 'Basil pesto and tuna'], ['Creamy Carbonara', 210, 'Ham'], ['Truffle Pasta', 240, 'Truffle pesto and shiitake'], ['Crispy Chicken Alfredo', 260, 'Chicken fillet']] },
+    { h: 'Starters', items: [['Solo Fries', 40], ['Barkada Fries', 165, 'Two flavors: cheese, BBQ, sour cream or honey butter'], ['Mojos', 120], ['Sour & Cream Wedges', 120], ['Fish & Fries', 160], ['Nachos', 165], ['Cheesy Bacon Fries', 170]] },
+    { h: 'Burgers & sandwiches', items: [['Classic Burger', 49], ['Cheesy Burger', 69], ['Beef Burger Overload', 160, 'KDN patty, cheese, fries and dip'], ['Clubhouse Sandwich', 165, 'Ham, egg, cheese, fries and dip'], ['Buffalo Chicken Burger', 180, 'Chicken breast, buffalo sauce, cheese, fries and dip'], ['Premium Beef Burger', 210, 'Angus patty, cheese, wedges and dip'], ['Fish Fillet Burger', 230, 'Cream dory, cheese, wedges and dip']] }] },
   Dessert: { pics: ['turon2', 'cheesecups', 'cheesebrownie'], g: [
-    { h: 'From the counter', hint: 'Not on the February board, so ask what’s out today', items: same(null, 'Banana Ube Turon, Dark Chocolate Cheesecake Cups, Double Chocolate Brownies, Cheesecake Brownies') }] },
+    { h: 'From the counter', hint: 'Not on the board, so ask what’s out today', items: same(null, 'Banana Ube Turon, Dark Chocolate Cheesecake Cups, Double Chocolate Brownies, Cheesecake Brownies') }] },
 };
-const SIZES = ['hot 12oz', 'iced 12oz', 'iced 16oz'], cap = s => s[0].toUpperCase() + s.slice(1); let sz = 2, tab = 'Coffee';
-const list = new Map(); try { JSON.parse(sessionStorage.kdn || '[]').forEach(([k, v]) => list.set(k, v)); } catch {}
+const cap = s => s[0].toUpperCase() + s.slice(1); let sz = 'iced 16oz', tab = 'Coffee';
+const cup = g => g.sizes.includes(sz) ? sz : g.sizes[g.sizes.length - 1];   // the chosen size, or this group's largest if it has no such cup
+const list = new Map(); try { JSON.parse(sessionStorage.kdn26 || '[]').forEach(([k, v]) => list.set(k, v)); } catch {}
 const PLUS = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1V11M1 6H11"/></svg>', cats = $('#cats'), items = $('#items'), shots = $('#shots');
-const full = (g, n) => n + (g.suf ? ' ' + g.suf : '') + (g.sized ? ', ' + SIZES[sz] : '');
+const full = (g, n) => n + (g.suf ? ' ' + g.suf : '') + (g.sizes ? ', ' + cup(g) : '');
 cats.innerHTML = Object.keys(MENU).map((k, i) => `<button type="button" role="tab" id="tab${i}" aria-controls="items">${k}</button>`).join('');
 function drawItems() {
-  items.innerHTML = MENU[tab].g.map((g, gi) => `<div class="grp"><h3>${g.h}</h3>${g.sized && !gi ? `<div class="sz" role="group" aria-label="Cup size">${SIZES.map((s, i) => `<button type="button" data-sz="${i}" aria-pressed="${i === sz}">${cap(s)}</button>`).join('')}</div>` : g.hint ? `<p class="hint">${g.hint}</p>` : ''}<ul>${g.items.map(([n, p]) => { const pr = Array.isArray(p) ? p[sz] : p, f = full(g, n), q = list.get(f)?.q; return `<li><button type="button" class="it${q ? ' has' : ''}" data-add="${f}" data-price="${pr ?? ''}" ><span class="nm"><span class="sr">Add </span>${n}</span><span class="dots"></span><span class="pr${pr ? '' : ' ask'}">${pr ?? 'Ask'}</span><span class="plus" aria-hidden="true">${q || PLUS}</span></button></li>`; }).join('')}</ul></div>`).join('');
+  items.innerHTML = MENU[tab].g.map(g => `<div class="grp"><h3>${g.h}</h3>${g.sizes ? `<div class="sz" role="group" aria-label="Cup size">${g.sizes.map(s => `<button type="button" data-sz="${s}" aria-pressed="${s === cup(g)}">${cap(s)}</button>`).join('')}</div>` : g.hint ? `<p class="hint">${g.hint}</p>` : ''}<ul>${g.items.map(([n, p, note]) => { const pr = g.sizes ? p[g.sizes.indexOf(cup(g))] : p, f = full(g, n), q = list.get(f)?.q; return `<li><button type="button" class="it${q ? ' has' : ''}" data-add="${f}" data-price="${pr ?? ''}" ><span class="nm"><span class="sr">Add </span>${n}${note ? `<small>${note}</small>` : ''}</span><span class="dots"></span><span class="pr${pr ? '' : ' ask'}">${pr ?? 'Ask'}</span><span class="plus" aria-hidden="true">${q || PLUS}</span></button></li>`; }).join('')}</ul></div>`).join('');
 }
 function setTab(k, anim) {
   tab = k; $$('button', cats).forEach(b => { const on = b.textContent === k; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; if (on) items.setAttribute('aria-labelledby', b.id); }); drawItems();
@@ -195,7 +200,7 @@ function setTab(k, anim) {
 }
 cats.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.textContent === tab) return; setTab(b.textContent, true); if (narrow()) b.scrollIntoView({ inline: 'center', block: 'nearest', behavior: calm ? 'auto' : 'smooth' }); ScrollTrigger.refresh(); });
 cats.addEventListener('keydown', e => { const k = Object.keys(MENU), i = k.indexOf(tab), n = { ArrowRight: i + 1, ArrowDown: i + 1, ArrowLeft: i - 1, ArrowUp: i - 1, Home: 0, End: k.length - 1 }[e.key]; if (n === undefined) return; e.preventDefault(); const b = $$('button', cats)[(n + k.length) % k.length]; b.click(); b.focus({ preventScroll: true }); });
-items.addEventListener('click', e => { const s = e.target.closest('[data-sz]'); if (!s) return; sz = +s.dataset.sz; drawItems(); $(`[data-sz="${sz}"]`, items).focus({ preventScroll: true }); if (!calm) gsap.fromTo('.grp:first-child .pr', { yPercent: 50, opacity: 0 }, { yPercent: 0, opacity: 1, duration: .3, stagger: .012, ease: 'expo.out' }); });
+items.addEventListener('click', e => { const s = e.target.closest('[data-sz]'); if (!s) return; sz = s.dataset.sz; drawItems(); $(`[data-sz="${sz}"]`, items).focus({ preventScroll: true }); if (!calm) gsap.fromTo('.grp:first-child .pr', { yPercent: 50, opacity: 0 }, { yPercent: 0, opacity: 1, duration: .3, stagger: .012, ease: 'expo.out' }); });
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-add]'); if (!b) return; const k = b.dataset.add, v = list.get(k) || { p: b.dataset.price ? +b.dataset.price : null, q: 0 }; v.q++; list.set(k, v); tray();
   if (b.classList.contains('it')) { b.classList.add('has'); $('.plus', b).textContent = v.q; }
@@ -204,7 +209,7 @@ document.addEventListener('click', e => {
 const trayEl = $('#tray');
 function tray() {
   let n = 0, sum = 0, ask = 0; list.forEach(v => { n += v.q; v.p ? sum += v.p * v.q : ask += v.q; });
-  try { sessionStorage.kdn = JSON.stringify([...list]); } catch {}
+  try { sessionStorage.kdn26 = JSON.stringify([...list]); } catch {}
   const was = trayEl.hidden; trayEl.hidden = !n; if (!n) { trayEl.classList.remove('open'); $('#trayBar').setAttribute('aria-expanded', false); return; }
   if (was && !calm) gsap.fromTo(trayEl, { yPercent: 160 }, { yPercent: 0, duration: .5, ease: 'expo.out', clearProps: 'transform' });
   $('#trayCount').textContent = `${n} on your list`; $('#trayTotal').innerHTML = (sum ? peso(sum) : '') + (ask ? `<small>${sum ? ' + ' : ''}ask</small>` : '');
@@ -224,14 +229,14 @@ setTab('Coffee'); tray();
 /* ---------- on the table ---------- */
 const DISH = [   // a tall picture, then a stacked pair, and so on: [photo, name, price or note, shape]
   [['club', 'Clubhouse sandwich', 165, 1.42]], [['chicken', 'Fried chicken and rice', 'New', 1.36], ['burger', 'Burger and fries', 'Snacks', 1.36]],
-  [['sisig', 'Sizzling pork sisig', 'It’s back', 1.1]], [['waffle', 'Big breakfast', 235, 1.42], ['pesto', 'Creamy tuna pesto', 195, 1.42]],
+  [['sisig', 'Sizzling pork sisig', 189, 1.1]], [['waffle', 'Big breakfast', 255, 1.42], ['pesto', 'Creamy tuna pesto', 210, 1.42]],
   [['mango', 'Mango shake', 'By the neon', .74]], [['turon2', 'Banana ube turon', 'Merienda', 1.36], ['cheesecups', 'Dark chocolate cheesecake', 'Dessert', 1.36]],
-  [['wings', 'Wings and rice', 159, 1.42]], [['creampasta', 'Creamy pasta, crispy chicken', 'Pasta', 1.42], ['cheesebrownie', 'Cheesecake brownies', 'Dessert', 1.42]],
+  [['wings', 'Wings and rice', 169, 1.42]], [['creampasta', 'Crispy chicken Alfredo', 260, 1.42], ['cheesebrownie', 'Cheesecake brownies', 'Dessert', 1.42]],
   [['bowl', 'Chicken teriyaki bowl', 189, 1.12]]];
 $('#rail').innerHTML = `<div class="intro"><h2>On the <em>table</em></h2><p class="tip"><span class="m">Keep scrolling</span><span class="t">Keep swiping up</span> and the plates slide past</p></div>` + DISH.map(c => `<div class="col${c.length > 1 ? ' two' : ''}">${c.map(([k, n, t, r]) => `<figure class="dish" style="--r:${r}"><div><img loading="lazy" src="${IMG[k]}" alt="${n}"></div><figcaption><b>${n}</b><span${typeof t === 'number' ? ' class="d"' : ''}>${t}</span></figcaption></figure>`).join('')}</div>`).join('');
 
 /* ---------- a day, 8 to 10 ---------- */
-const DAY = [[8, '8:00', 'AM', 'Doors open', 'Get the window bar while it’s free, and start with a latte.', 'trio'], [12, '12:00', 'PM', 'Lunch', 'Chicken teriyaki over rice for 189. Or the sizzling sisig, now that it’s back.', 'bowl'], [15, '3:00', 'PM', 'Merienda', 'Banana ube turon, and a latte to go with it.', 'turon2'], [18.5, '6:30', 'PM', 'Lights on', 'The red sign and the string lights come on outside. Stay a while.', 'dusk'], [22, '10:00', 'PM', 'Good night', 'The sign on the door flips. See you at eight.', 'closed']], SKY = [['#f3dfbd', '#15110f', '#a8451a'], ['#ffe227', '#15110f', '#a32f12'], ['#e58a45', '#15110f', '#4b1d1c'], ['#3a1b33', '#fbf6ec', '#ffe227'], ['#15110f', '#fbf6ec', '#ffe227']];
+const DAY = [[8, '8:00', 'AM', 'Doors open', 'Get the window bar while it’s free, and start with a latte.', 'trio'], [12, '12:00', 'PM', 'Lunch', 'Chicken teriyaki over rice, or the sizzling sisig. Either one is 189.', 'bowl'], [15, '3:00', 'PM', 'Merienda', 'Banana ube turon, and a latte to go with it.', 'turon2'], [18.5, '6:30', 'PM', 'Lights on', 'The red sign and the string lights come on outside. Stay a while.', 'dusk'], [22, '10:00', 'PM', 'Good night', 'The sign on the door flips. See you at eight.', 'closed']], SKY = [['#f3dfbd', '#15110f', '#a8451a'], ['#ffe227', '#15110f', '#a32f12'], ['#e58a45', '#15110f', '#4b1d1c'], ['#3a1b33', '#fbf6ec', '#ffe227'], ['#15110f', '#fbf6ec', '#ffe227']];
 const SL = 9, dayPics = $('#dayPics'), clock = $('#clock');
 dayPics.innerHTML = DAY.map(d => `<div class="dp" style="--im:url(${IMG[d[5]]});--bp:50% ${d[5] === 'trio' ? 78 : 50}%">${'<i></i>'.repeat(SL)}</div>`).join('');
 $('#dayTxt').innerHTML = DAY.map(d => `<div><h3>${d[3]}</h3><p><span class="sr">${d[1]} ${d[2]}. </span>${d[4]}</p></div>`).join('');
